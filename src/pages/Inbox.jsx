@@ -1,5 +1,8 @@
 import { MoreHorizontal, RefreshCw } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import EmailList from '../components/email/EmailList.jsx'
+import { mockEmails } from '../data/mockEmails.js'
 
 const folderTitles = {
   inbox: 'Inbox',
@@ -14,17 +17,61 @@ const folderTitles = {
 function Inbox() {
   const { folder = 'inbox' } = useParams()
   const title = folderTitles[folder] ?? 'Inbox'
+  const [emails, setEmails] = useState(mockEmails)
+  const [selectedIds, setSelectedIds] = useState([])
+
+  const visibleEmails = useMemo(() => {
+    if (folder === 'inbox') return emails
+    if (folder === 'starred') return emails.filter((email) => email.isStarred)
+    return []
+  }, [emails, folder])
+
+  const allVisibleSelected =
+    visibleEmails.length > 0 && visibleEmails.every((email) => selectedIds.includes(email.id))
+
+  function handleSelectAll() {
+    if (allVisibleSelected) {
+      const visibleIds = new Set(visibleEmails.map((email) => email.id))
+      setSelectedIds((current) => current.filter((id) => !visibleIds.has(id)))
+      return
+    }
+
+    setSelectedIds((current) => [
+      ...new Set([...current, ...visibleEmails.map((email) => email.id)]),
+    ])
+  }
+
+  function handleSelect(id) {
+    setSelectedIds((current) =>
+      current.includes(id) ? current.filter((selectedId) => selectedId !== id) : [...current, id],
+    )
+  }
+
+  function handleToggleStar(id) {
+    setEmails((current) =>
+      current.map((email) =>
+        email.id === id ? { ...email, isStarred: !email.isStarred } : email,
+      ),
+    )
+  }
 
   return (
     <section aria-labelledby="page-title" className="mail-view">
       <div className="page-heading">
         <h1 id="page-title">{title}</h1>
-        <span className="message-count">0 messages</span>
+        <span className="message-count">
+          {visibleEmails.length} {visibleEmails.length === 1 ? 'message' : 'messages'}
+        </span>
       </div>
 
-      <div aria-label="Inbox toolbar" className="mail-toolbar" role="toolbar">
+      <div aria-label={`${title} toolbar`} className="mail-toolbar" role="toolbar">
         <label aria-label="Select messages" className="select-control">
-          <input aria-label="Select messages" type="checkbox" />
+          <input
+            aria-label="Select all visible messages"
+            checked={allVisibleSelected}
+            onChange={handleSelectAll}
+            type="checkbox"
+          />
           <span />
         </label>
         <span className="toolbar-divider" />
@@ -36,7 +83,12 @@ function Inbox() {
         </button>
       </div>
 
-      <div aria-label={`${title} messages`} className="message-list-placeholder" />
+      <EmailList
+        emails={visibleEmails}
+        onSelect={handleSelect}
+        onToggleStar={handleToggleStar}
+        selectedIds={selectedIds}
+      />
     </section>
   )
 }

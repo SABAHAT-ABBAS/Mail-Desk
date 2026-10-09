@@ -1,0 +1,28 @@
+import EmailRow from './EmailRow.jsx'
+
+function EmailList({ emails, selectedIds, onSelect, onToggleStar }) {
+  if (emails.length === 0) {
+    return (
+      <div className="empty-mail-state">
+        <p>No messages in this folder.</p>
+      </div>
+    )
+  }
+
+  return (
+    <div aria-label="Email messages" className="email-list" role="list">
+      {emails.map((email) => (
+        <div key={email.id} role="listitem">
+          <EmailRow
+            email={email}
+            isSelected={selectedIds.includes(email.id)}
+            onSelect={onSelect}
+            onToggleStar={onToggleStar}
+          />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export default EmailList
