@@ -20,10 +20,15 @@ const folders = [
   { label: 'Trash', path: 'trash', Icon: Trash2 },
 ]
 
-function Sidebar({ isOpen, onNavigate }) {
+function Sidebar({ isOpen, onCompose, onNavigate }) {
+  function handleCompose() {
+    onCompose()
+    onNavigate()
+  }
+
   return (
     <aside aria-label="Mail navigation" className={`sidebar${isOpen ? ' sidebar--open' : ''}`} id="mail-sidebar">
-      <button className="compose-button" type="button">
+      <button className="compose-button" onClick={handleCompose} type="button">
         <PenLine aria-hidden="true" size={18} />
         <span>Compose</span>
       </button>

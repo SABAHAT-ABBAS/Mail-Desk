@@ -853,3 +853,193 @@ input:focus-visible {
     flex-wrap: wrap;
   }
 }
+
+
+.compose-window {
+  position: fixed;
+  right: 28px;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-rows: auto auto minmax(220px, 1fr) auto;
+  width: min(540px, calc(100vw - 40px));
+  max-height: min(660px, calc(100vh - 96px));
+  overflow: hidden;
+  border: 1px solid #dce4ee;
+  border-radius: 14px 14px 0 0;
+  background: #fff;
+  box-shadow: 0 14px 36px #1f314529;
+}
+
+.compose-window--minimized {
+  grid-template-rows: auto;
+  width: min(360px, calc(100vw - 40px));
+}
+
+.compose-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  gap: 16px;
+  padding: 0 12px 0 16px;
+  color: #fff;
+  background: #344760;
+}
+
+.compose-header strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.compose-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.compose-header-button,
+.compose-tool-button {
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.compose-header-button {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  color: #eaf0f6;
+}
+
+.compose-header-button:hover {
+  background: #ffffff18;
+}
+
+.compose-fields {
+  border-bottom: 1px solid #e7ecf2;
+}
+
+.compose-field {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  min-height: 44px;
+  padding: 0 15px;
+  border-bottom: 1px solid #eef2f6;
+}
+
+.compose-field:last-child {
+  border-bottom: 0;
+}
+
+.compose-field span {
+  color: #738095;
+  font-size: 13px;
+}
+
+.compose-field input {
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: var(--ink);
+  background: transparent;
+  font-size: 13px;
+}
+
+.compose-field input::placeholder {
+  color: #9aa5b4;
+}
+
+.compose-body {
+  width: 100%;
+  min-height: 220px;
+  padding: 18px;
+  resize: none;
+  border: 0;
+  outline: 0;
+  color: #344357;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.compose-body::placeholder {
+  color: #9aa5b4;
+}
+
+.compose-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  padding: 9px 12px;
+  border-top: 1px solid #e7ecf2;
+  background: #fcfdff;
+}
+
+.compose-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.send-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  gap: 8px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 9px;
+  color: #fff;
+  background: var(--blue);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.send-button:hover {
+  background: var(--blue-deep);
+}
+
+.compose-tool-button {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: #66758a;
+}
+
+.compose-tool-button:hover {
+  color: var(--blue-deep);
+  background: #edf4fd;
+}
+
+.compose-discard:hover {
+  color: #b74a4a;
+  background: #fff0f0;
+}
+
+@media (max-width: 680px) {
+  .compose-window {
+    right: 10px;
+    bottom: 0;
+    left: 10px;
+    width: auto;
+    max-height: calc(100vh - 82px);
+  }
+
+  .compose-window--minimized {
+    right: 10px;
+    left: auto;
+    width: min(320px, calc(100vw - 20px));
+  }
+
+  .compose-body {
+    min-height: 180px;
+  }
+}
