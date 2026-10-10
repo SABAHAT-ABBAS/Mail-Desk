@@ -1,9 +1,33 @@
 import { Paperclip, Star } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 
-function EmailRow({ email, isSelected, onSelect, onToggleStar }) {
+function EmailRow({ email, folder, isSelected, onSelect, onToggleStar }) {
+  const navigate = useNavigate()
+
+  function openEmail() {
+    navigate(`/mail/${folder}/${email.id}`)
+  }
+
+  function handleRowKeyDown(event) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      openEmail()
+    }
+  }
+
   return (
-    <article className={`email-row${email.isRead ? '' : ' email-row--unread'}${isSelected ? ' email-row--selected' : ''}`}>
-      <label className="email-select" aria-label={`Select email from ${email.sender}`}>
+    <article
+      className={`email-row${email.isRead ? '' : ' email-row--unread'}${isSelected ? ' email-row--selected' : ''}`}
+      onClick={openEmail}
+      onKeyDown={handleRowKeyDown}
+      role="button"
+      tabIndex={0}
+    >
+      <label
+        aria-label={`Select email from ${email.sender}`}
+        className="email-select"
+        onClick={(event) => event.stopPropagation()}
+      >
         <input
           checked={isSelected}
           onChange={() => onSelect(email.id)}
@@ -15,7 +39,10 @@ function EmailRow({ email, isSelected, onSelect, onToggleStar }) {
       <button
         aria-label={email.isStarred ? 'Remove star' : 'Add star'}
         className={`star-button${email.isStarred ? ' star-button--active' : ''}`}
-        onClick={() => onToggleStar(email.id)}
+        onClick={(event) => {
+          event.stopPropagation()
+          onToggleStar(email.id)
+        }}
         title={email.isStarred ? 'Remove star' : 'Add star'}
         type="button"
       >

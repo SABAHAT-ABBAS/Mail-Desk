@@ -1,11 +1,13 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Outlet } from 'react-router-dom'
+import { mockEmails } from '../../data/mockEmails.js'
 import Header from './Header.jsx'
 import Sidebar from './Sidebar.jsx'
 
 function AppLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+  const [emails, setEmails] = useState(mockEmails)
 
   function handleMenuClick() {
     if (window.matchMedia('(max-width: 680px)').matches) {
@@ -15,6 +17,22 @@ function AppLayout() {
 
     setIsSidebarCollapsed((isCollapsed) => !isCollapsed)
   }
+
+  const markEmailRead = useCallback((id) => {
+    setEmails((current) =>
+      current.map((email) =>
+        email.id === id && !email.isRead ? { ...email, isRead: true } : email,
+      ),
+    )
+  }, [])
+
+  const toggleEmailStar = useCallback((id) => {
+    setEmails((current) =>
+      current.map((email) =>
+        email.id === id ? { ...email, isStarred: !email.isStarred } : email,
+      ),
+    )
+  }, [])
 
   return (
     <div className="app-shell">
@@ -30,7 +48,7 @@ function AppLayout() {
         )}
         <Sidebar isOpen={isSidebarOpen} onNavigate={() => setIsSidebarOpen(false)} />
         <main className="main-panel">
-          <Outlet />
+          <Outlet context={{ emails, markEmailRead, toggleEmailStar }} />
         </main>
       </div>
     </div>

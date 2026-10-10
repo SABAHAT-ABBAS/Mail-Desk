@@ -1,8 +1,7 @@
 import { MoreHorizontal, RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useOutletContext, useParams } from 'react-router-dom'
 import EmailList from '../components/email/EmailList.jsx'
-import { mockEmails } from '../data/mockEmails.js'
 
 const folderTitles = {
   inbox: 'Inbox',
@@ -16,8 +15,8 @@ const folderTitles = {
 
 function Inbox() {
   const { folder = 'inbox' } = useParams()
+  const { emails, toggleEmailStar } = useOutletContext()
   const title = folderTitles[folder] ?? 'Inbox'
-  const [emails, setEmails] = useState(mockEmails)
   const [selectedIds, setSelectedIds] = useState([])
 
   const visibleEmails = useMemo(() => {
@@ -44,14 +43,6 @@ function Inbox() {
   function handleSelect(id) {
     setSelectedIds((current) =>
       current.includes(id) ? current.filter((selectedId) => selectedId !== id) : [...current, id],
-    )
-  }
-
-  function handleToggleStar(id) {
-    setEmails((current) =>
-      current.map((email) =>
-        email.id === id ? { ...email, isStarred: !email.isStarred } : email,
-      ),
     )
   }
 
@@ -85,8 +76,9 @@ function Inbox() {
 
       <EmailList
         emails={visibleEmails}
+        folder={folder}
         onSelect={handleSelect}
-        onToggleStar={handleToggleStar}
+        onToggleStar={toggleEmailStar}
         selectedIds={selectedIds}
       />
     </section>

@@ -1,6 +1,6 @@
 import EmailRow from './EmailRow.jsx'
 
-function EmailList({ emails, selectedIds, onSelect, onToggleStar }) {
+function EmailList({ emails, folder, selectedIds, onSelect, onToggleStar }) {
   if (emails.length === 0) {
     return (
       <div className="empty-mail-state">
@@ -15,6 +15,7 @@ function EmailList({ emails, selectedIds, onSelect, onToggleStar }) {
         <div key={email.id} role="listitem">
           <EmailRow
             email={email}
+            folder={folder}
             isSelected={selectedIds.includes(email.id)}
             onSelect={onSelect}
             onToggleStar={onToggleStar}
