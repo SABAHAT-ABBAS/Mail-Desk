@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 
 function EmailRow({ email, folder, isSelected, onSelect, onToggleStar }) {
   const navigate = useNavigate()
+  const primaryLabel =
+    folder === 'sent' || folder === 'drafts' ? `To: ${email.recipient}` : email.sender
 
   function openEmail() {
     navigate(`/mail/${folder}/${email.id}`)
@@ -49,7 +51,10 @@ function EmailRow({ email, folder, isSelected, onSelect, onToggleStar }) {
         <Star aria-hidden="true" fill={email.isStarred ? 'currentColor' : 'none'} size={18} />
       </button>
 
-      <div className="email-sender" title={email.sender}>{email.sender}</div>
+      <div className="email-sender" title={primaryLabel}>
+        {folder === 'drafts' && <span className="draft-label">Draft </span>}
+        {primaryLabel}
+      </div>
 
       <div className="email-summary">
         <span className="email-subject">{email.subject}</span>

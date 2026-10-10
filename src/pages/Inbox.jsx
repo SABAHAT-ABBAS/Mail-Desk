@@ -13,6 +13,11 @@ const folderTitles = {
   trash: 'Trash',
 }
 
+const folderNotes = {
+  spam: 'Messages that may be unwanted or suspicious appear here.',
+  trash: 'Messages moved to Trash appear here.',
+}
+
 function Inbox() {
   const { folder = 'inbox' } = useParams()
   const { emails, toggleEmailStar } = useOutletContext()
@@ -20,9 +25,9 @@ function Inbox() {
   const [selectedIds, setSelectedIds] = useState([])
 
   const visibleEmails = useMemo(() => {
-    if (folder === 'inbox') return emails
     if (folder === 'starred') return emails.filter((email) => email.isStarred)
-    return []
+    if (folder === 'important') return emails.filter((email) => email.isImportant)
+    return emails.filter((email) => email.folder === folder)
   }, [emails, folder])
 
   const allVisibleSelected =
@@ -49,7 +54,10 @@ function Inbox() {
   return (
     <section aria-labelledby="page-title" className="mail-view">
       <div className="page-heading">
-        <h1 id="page-title">{title}</h1>
+        <div>
+          <h1 id="page-title">{title}</h1>
+          {folderNotes[folder] && <p className="folder-note">{folderNotes[folder]}</p>}
+        </div>
         <span className="message-count">
           {visibleEmails.length} {visibleEmails.length === 1 ? 'message' : 'messages'}
         </span>

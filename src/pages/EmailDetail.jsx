@@ -79,7 +79,7 @@ function EmailDetail() {
           </div>
           <div className="sender-details">
             <strong>{email.sender}</strong>
-            <span>to me</span>
+            <span>{folder === 'sent' || folder === 'drafts' ? `to ${email.recipient}` : 'to me'}</span>
           </div>
           <time>{email.date}</time>
         </div>
