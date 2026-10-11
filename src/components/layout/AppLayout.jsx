@@ -64,6 +64,74 @@ function AppLayout() {
     )
   }, [])
 
+  const toggleEmailImportant = useCallback((ids) => {
+    const idSet = new Set(Array.isArray(ids) ? ids : [ids])
+    setEmails((current) =>
+      current.map((email) =>
+        idSet.has(email.id) ? { ...email, isImportant: !email.isImportant } : email,
+      ),
+    )
+  }, [])
+
+  const moveEmailsToFolder = useCallback((ids, targetFolder) => {
+    const idSet = new Set(Array.isArray(ids) ? ids : [ids])
+    setEmails((current) =>
+      current.map((email) => {
+        if (!idSet.has(email.id)) return email
+
+        const shouldRememberFolder =
+          (targetFolder === 'spam' || targetFolder === 'trash') &&
+          email.folder !== targetFolder
+
+        return {
+          ...email,
+          previousFolder: shouldRememberFolder ? email.folder : email.previousFolder,
+          folder: targetFolder,
+        }
+      }),
+    )
+  }, [])
+
+  const restoreEmails = useCallback((ids) => {
+    const idSet = new Set(Array.isArray(ids) ? ids : [ids])
+    setEmails((current) =>
+      current.map((email) => {
+        if (!idSet.has(email.id)) return email
+
+        const restoredFolder =
+          email.previousFolder && !['spam', 'trash'].includes(email.previousFolder)
+            ? email.previousFolder
+            : 'inbox'
+
+        return {
+          ...email,
+          folder: restoredFolder,
+          previousFolder: undefined,
+        }
+      }),
+    )
+  }, [])
+
+  const markNotSpam = useCallback((ids) => {
+    const idSet = new Set(Array.isArray(ids) ? ids : [ids])
+    setEmails((current) =>
+      current.map((email) => {
+        if (!idSet.has(email.id)) return email
+
+        const restoredFolder =
+          email.previousFolder && email.previousFolder !== 'spam'
+            ? email.previousFolder
+            : 'inbox'
+
+        return {
+          ...email,
+          folder: restoredFolder === 'trash' ? 'inbox' : restoredFolder,
+          previousFolder: undefined,
+        }
+      }),
+    )
+  }, [])
+
   return (
     <div className="app-shell">
       <Header onMenuClick={handleMenuClick} />
@@ -82,7 +150,17 @@ function AppLayout() {
           onNavigate={() => setIsSidebarOpen(false)}
         />
         <main className="main-panel">
-          <Outlet context={{ emails, markEmailRead, toggleEmailStar }} />
+          <Outlet
+            context={{
+              emails,
+              markEmailRead,
+              markNotSpam,
+              moveEmailsToFolder,
+              restoreEmails,
+              toggleEmailImportant,
+              toggleEmailStar,
+            }}
+          />
         </main>
       </div>
 

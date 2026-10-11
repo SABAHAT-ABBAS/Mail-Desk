@@ -2,19 +2,30 @@ import {
   Archive,
   ArrowLeft,
   Forward,
+  Inbox as InboxIcon,
   Mail,
   MoreHorizontal,
   Reply,
   ShieldAlert,
   Star,
+  Tag,
   Trash2,
+  Undo2,
 } from 'lucide-react'
 import { useEffect } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 
 function EmailDetail() {
   const { folder = 'inbox', emailId } = useParams()
-  const { emails, markEmailRead, toggleEmailStar } = useOutletContext()
+  const {
+    emails,
+    markEmailRead,
+    markNotSpam,
+    moveEmailsToFolder,
+    restoreEmails,
+    toggleEmailImportant,
+    toggleEmailStar,
+  } = useOutletContext()
   const navigate = useNavigate()
   const email = emails.find((item) => item.id === Number(emailId))
 
@@ -35,6 +46,34 @@ function EmailDetail() {
     )
   }
 
+  function moveToTrash() {
+    moveEmailsToFolder(email.id, 'trash')
+    navigate('/mail/trash')
+  }
+
+  function markAsSpam() {
+    moveEmailsToFolder(email.id, 'spam')
+    navigate('/mail/spam')
+  }
+
+  function handleNotSpam() {
+    const destination =
+      email.previousFolder && !['spam', 'trash'].includes(email.previousFolder)
+        ? email.previousFolder
+        : 'inbox'
+    markNotSpam(email.id)
+    navigate(`/mail/${destination}`)
+  }
+
+  function handleRestore() {
+    const destination =
+      email.previousFolder && !['spam', 'trash'].includes(email.previousFolder)
+        ? email.previousFolder
+        : 'inbox'
+    restoreEmails(email.id)
+    navigate(`/mail/${destination}`)
+  }
+
   return (
     <section aria-labelledby="email-detail-subject" className="email-detail">
       <div aria-label="Message toolbar" className="detail-toolbar" role="toolbar">
@@ -45,11 +84,35 @@ function EmailDetail() {
         <button aria-label="Archive" className="icon-button" title="Archive" type="button">
           <Archive aria-hidden="true" size={18} />
         </button>
-        <button aria-label="Report spam" className="icon-button" title="Report spam" type="button">
-          <ShieldAlert aria-hidden="true" size={18} />
-        </button>
-        <button aria-label="Delete" className="icon-button" title="Delete" type="button">
-          <Trash2 aria-hidden="true" size={18} />
+
+        {folder === 'spam' ? (
+          <button aria-label="Mark as not spam" className="icon-button" onClick={handleNotSpam} title="Not spam" type="button">
+            <InboxIcon aria-hidden="true" size={18} />
+          </button>
+        ) : folder !== 'trash' ? (
+          <button aria-label="Report spam" className="icon-button" onClick={markAsSpam} title="Report spam" type="button">
+            <ShieldAlert aria-hidden="true" size={18} />
+          </button>
+        ) : null}
+
+        {folder === 'trash' ? (
+          <button aria-label="Restore message" className="icon-button" onClick={handleRestore} title="Restore" type="button">
+            <Undo2 aria-hidden="true" size={18} />
+          </button>
+        ) : (
+          <button aria-label="Move to trash" className="icon-button" onClick={moveToTrash} title="Move to Trash" type="button">
+            <Trash2 aria-hidden="true" size={18} />
+          </button>
+        )}
+
+        <button
+          aria-label="Toggle important"
+          className={`icon-button${email.isImportant ? ' icon-button--active' : ''}`}
+          onClick={() => toggleEmailImportant(email.id)}
+          title="Toggle important"
+          type="button"
+        >
+          <Tag aria-hidden="true" fill={email.isImportant ? 'currentColor' : 'none'} size={18} />
         </button>
         <button aria-label="Mark unread" className="icon-button" title="Mark unread" type="button">
           <Mail aria-hidden="true" size={18} />

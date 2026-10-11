@@ -1055,3 +1055,9 @@ input:focus-visible {
   color: #d56a55;
   font-weight: 700;
 }
+
+
+.icon-button--active {
+  color: #d28b1d;
+  background: #fff5dc;
+}
