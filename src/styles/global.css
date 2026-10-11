@@ -253,6 +253,7 @@ input:focus-visible {
 }
 
 .main-panel {
+  grid-column: 2;
   min-width: 0;
   min-height: 620px;
   overflow: hidden;
