@@ -11,6 +11,12 @@ const emptyDraft = {
   body: '',
 }
 
+function previewFromBody(body) {
+  const normalized = body.trim().replace(/\s+/g, ' ')
+  if (!normalized) return 'No message content yet.'
+  return normalized.length > 110 ? `${normalized.slice(0, 107)}...` : normalized
+}
+
 function AppLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
@@ -19,6 +25,7 @@ function AppLayout() {
   const [isComposeOpen, setIsComposeOpen] = useState(false)
   const [isComposeMinimized, setIsComposeMinimized] = useState(false)
   const [draft, setDraft] = useState(emptyDraft)
+  const [editingDraftId, setEditingDraftId] = useState(null)
 
   const folderCounts = useMemo(
     () => ({
@@ -44,23 +51,116 @@ function AppLayout() {
   }
 
   function openCompose() {
+    if (editingDraftId !== null) {
+      setEditingDraftId(null)
+      setDraft(emptyDraft)
+    }
     setIsComposeOpen(true)
     setIsComposeMinimized(false)
+  }
+
+  const openDraftEditor = useCallback((email) => {
+    setEditingDraftId(email.id)
+    setDraft({
+      to: email.recipient ?? '',
+      subject: email.subject ?? '',
+      body: email.body ?? email.preview ?? '',
+    })
+    setIsComposeOpen(true)
+    setIsComposeMinimized(false)
+    setIsSidebarOpen(false)
+  }, [])
+
+  function handleDraftChange(nextDraft) {
+    setDraft(nextDraft)
+
+    if (editingDraftId === null) return
+
+    setEmails((current) =>
+      current.map((email) =>
+        email.id === editingDraftId
+          ? {
+              ...email,
+              recipient: nextDraft.to,
+              subject: nextDraft.subject,
+              body: nextDraft.body,
+              preview: previewFromBody(nextDraft.body),
+            }
+          : email,
+      ),
+    )
   }
 
   function closeCompose() {
     setIsComposeOpen(false)
     setIsComposeMinimized(false)
+
+    if (editingDraftId !== null) {
+      setEditingDraftId(null)
+      setDraft(emptyDraft)
+    }
   }
 
   function discardDraft() {
+    if (editingDraftId !== null) {
+      setEmails((current) => current.filter((email) => email.id !== editingDraftId))
+    }
+
+    setEditingDraftId(null)
     setDraft(emptyDraft)
-    closeCompose()
+    setIsComposeOpen(false)
+    setIsComposeMinimized(false)
   }
 
   function sendDraft() {
+    const sentPreview = previewFromBody(draft.body)
+
+    if (editingDraftId !== null) {
+      setEmails((current) =>
+        current.map((email) =>
+          email.id === editingDraftId
+            ? {
+                ...email,
+                folder: 'sent',
+                sender: 'Me',
+                recipient: draft.to,
+                subject: draft.subject || '(No subject)',
+                body: draft.body,
+                preview: sentPreview,
+                date: 'Just now',
+                isRead: true,
+                previousFolder: undefined,
+              }
+            : email,
+        ),
+      )
+    } else {
+      setEmails((current) => {
+        const nextId = current.reduce((maxId, email) => Math.max(maxId, email.id), 0) + 1
+        return [
+          {
+            id: nextId,
+            folder: 'sent',
+            sender: 'Me',
+            recipient: draft.to,
+            subject: draft.subject || '(No subject)',
+            body: draft.body,
+            preview: sentPreview,
+            date: 'Just now',
+            isRead: true,
+            isStarred: false,
+            isImportant: false,
+            hasAttachment: false,
+          },
+          ...current,
+        ]
+      })
+    }
+
+    setEditingDraftId(null)
     setDraft(emptyDraft)
-    closeCompose()
+    setIsComposeOpen(false)
+    setIsComposeMinimized(false)
   }
 
   const markEmailsRead = useCallback((ids) => {
@@ -192,6 +292,7 @@ function AppLayout() {
               markEmailsUnread,
               markNotSpam,
               moveEmailsToFolder,
+              openDraftEditor,
               restoreEmails,
               searchQuery,
               toggleEmailImportant,
@@ -204,8 +305,9 @@ function AppLayout() {
       {isComposeOpen && (
         <ComposeWindow
           draft={draft}
+          isEditingDraft={editingDraftId !== null}
           isMinimized={isComposeMinimized}
-          onChange={setDraft}
+          onChange={handleDraftChange}
           onClose={closeCompose}
           onDiscard={discardDraft}
           onMinimize={() => setIsComposeMinimized((current) => !current)}

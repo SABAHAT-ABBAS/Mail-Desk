@@ -39,6 +39,7 @@ function Inbox() {
     markEmailsUnread,
     markNotSpam,
     moveEmailsToFolder,
+    openDraftEditor,
     restoreEmails,
     searchQuery,
     toggleEmailImportant,
@@ -242,6 +243,7 @@ function Inbox() {
       <EmailList
         emails={visibleEmails}
         folder={folder}
+        onOpenDraft={openDraftEditor}
         onSelect={handleSelect}
         onToggleStar={toggleEmailStar}
         selectedIds={activeSelectedIds}

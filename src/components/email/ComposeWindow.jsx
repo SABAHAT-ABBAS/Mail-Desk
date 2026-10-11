@@ -10,6 +10,7 @@ import {
 
 function ComposeWindow({
   draft,
+  isEditingDraft,
   isMinimized,
   onChange,
   onClose,
@@ -27,7 +28,7 @@ function ComposeWindow({
       className={`compose-window${isMinimized ? ' compose-window--minimized' : ''}`}
     >
       <header className="compose-header">
-        <strong>New Message</strong>
+        <strong>{isEditingDraft ? 'Edit Draft' : 'New Message'}</strong>
         <div className="compose-header-actions">
           <button
             aria-label={isMinimized ? 'Restore compose window' : 'Minimize compose window'}

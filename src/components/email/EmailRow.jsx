@@ -1,12 +1,17 @@
 import { Paperclip, Star } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
-function EmailRow({ email, folder, isSelected, onSelect, onToggleStar }) {
+function EmailRow({ email, folder, isSelected, onOpenDraft, onSelect, onToggleStar }) {
   const navigate = useNavigate()
   const primaryLabel =
     folder === 'sent' || folder === 'drafts' ? `To: ${email.recipient}` : email.sender
 
   function openEmail() {
+    if (folder === 'drafts') {
+      onOpenDraft(email)
+      return
+    }
+
     navigate(`/mail/${folder}/${email.id}`)
   }
 
