@@ -48,13 +48,31 @@ function Header({ onMenuClick, onSearchChange, searchQuery }) {
       </form>
 
       <div className="header-actions">
-        <button aria-label="Help" className="icon-button" title="Help" type="button">
+        <button
+          aria-label="Help — available in Phase 2"
+          className="icon-button"
+          disabled
+          title="Help center will be connected in Phase 2"
+          type="button"
+        >
           <CircleHelp aria-hidden="true" size={20} />
         </button>
-        <button aria-label="Settings" className="icon-button" title="Settings" type="button">
+        <button
+          aria-label="Settings — available in Phase 2"
+          className="icon-button"
+          disabled
+          title="Settings will be connected in Phase 2"
+          type="button"
+        >
           <Settings aria-hidden="true" size={20} />
         </button>
-        <button aria-label="User profile" className="profile-avatar" title="User profile" type="button">
+        <button
+          aria-label="User profile — available in Phase 2"
+          className="profile-avatar"
+          disabled
+          title="Profile features will be connected in Phase 2"
+          type="button"
+        >
           A
         </button>
       </div>

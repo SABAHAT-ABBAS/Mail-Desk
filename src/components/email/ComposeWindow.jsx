@@ -90,10 +90,22 @@ function ComposeWindow({
                 <Send aria-hidden="true" size={16} />
                 Send
               </button>
-              <button aria-label="Attach file" className="compose-tool-button" title="Attach file" type="button">
+              <button
+                aria-label="Attach file — available in Phase 2"
+                className="compose-tool-button"
+                disabled
+                title="Attachments will be connected in Phase 2"
+                type="button"
+              >
                 <Paperclip aria-hidden="true" size={18} />
               </button>
-              <button aria-label="Insert link" className="compose-tool-button" title="Insert link" type="button">
+              <button
+                aria-label="Insert link — available in Phase 2"
+                className="compose-tool-button"
+                disabled
+                title="Rich compose tools will be connected in Phase 2"
+                type="button"
+              >
                 <Link aria-hidden="true" size={18} />
               </button>
             </div>

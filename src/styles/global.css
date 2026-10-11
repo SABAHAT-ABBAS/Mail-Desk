@@ -1105,3 +1105,99 @@ input:focus-visible {
   color: #2f67ba;
   background: #d7e8ff;
 }
+
+
+.empty-mail-state {
+  min-height: 390px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.empty-mail-state strong {
+  margin-top: 13px;
+  color: #344357;
+  font-size: 15px;
+}
+
+.empty-mail-state p {
+  max-width: 420px;
+  margin: 7px auto 0;
+  color: #8995a5;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.empty-mail-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 16px;
+  color: #5f86bd;
+  background: #edf4fd;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+.icon-button:disabled,
+.compose-tool-button:disabled,
+.secondary-action:disabled,
+.profile-avatar:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.icon-button:disabled:hover,
+.compose-tool-button:disabled:hover,
+.secondary-action:disabled:hover {
+  color: inherit;
+  background: transparent;
+}
+
+.profile-avatar:disabled {
+  filter: saturate(0.6);
+}
+
+.secondary-action:disabled {
+  border-color: #dfe5ec;
+  color: #8e99a8;
+  background: #f8fafc;
+}
+
+.page-heading > div {
+  min-width: 0;
+}
+
+.folder-note {
+  line-height: 1.4;
+}
+
+@media (max-width: 680px) {
+  .page-heading {
+    align-items: flex-start;
+  }
+
+  .message-count {
+    padding-top: 5px;
+    white-space: nowrap;
+  }
+
+  .empty-mail-state {
+    min-height: calc(100vh - 320px);
+    padding: 36px 18px;
+  }
+
+  .compose-footer {
+    gap: 8px;
+  }
+
+  .send-button {
+    padding: 0 14px;
+  }
+
+  .detail-toolbar .toolbar-divider {
+    flex: 0 0 1px;
+  }
+}

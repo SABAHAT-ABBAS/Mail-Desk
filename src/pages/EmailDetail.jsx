@@ -140,7 +140,13 @@ function EmailDetail() {
         >
           <Mail aria-hidden="true" size={18} />
         </button>
-        <button aria-label="More options" className="icon-button" title="More options" type="button">
+        <button
+          aria-label="More options — available in Phase 2"
+          className="icon-button"
+          disabled
+          title="Additional message actions will be connected in Phase 2"
+          type="button"
+        >
           <MoreHorizontal aria-hidden="true" size={19} />
         </button>
       </div>
@@ -181,11 +187,21 @@ function EmailDetail() {
         </div>
 
         <div className="message-actions">
-          <button className="secondary-action" type="button">
+          <button
+            className="secondary-action"
+            disabled
+            title="Reply functionality will be connected in Phase 2"
+            type="button"
+          >
             <Reply aria-hidden="true" size={17} />
             Reply
           </button>
-          <button className="secondary-action" type="button">
+          <button
+            className="secondary-action"
+            disabled
+            title="Forward functionality will be connected in Phase 2"
+            type="button"
+          >
             <Forward aria-hidden="true" size={17} />
             Forward
           </button>

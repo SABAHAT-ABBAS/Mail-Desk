@@ -233,7 +233,13 @@ function Inbox() {
             <button aria-label="Refresh" className="icon-button" title="Refresh" type="button">
               <RefreshCw aria-hidden="true" size={18} />
             </button>
-            <button aria-label="More options" className="icon-button" title="More options" type="button">
+            <button
+              aria-label="More options — available in Phase 2"
+              className="icon-button"
+              disabled
+              title="Additional message actions will be connected in Phase 2"
+              type="button"
+            >
               <MoreHorizontal aria-hidden="true" size={20} />
             </button>
           </>
@@ -244,6 +250,7 @@ function Inbox() {
         emails={visibleEmails}
         folder={folder}
         onOpenDraft={openDraftEditor}
+        searchQuery={searchQuery}
         onSelect={handleSelect}
         onToggleStar={toggleEmailStar}
         selectedIds={activeSelectedIds}

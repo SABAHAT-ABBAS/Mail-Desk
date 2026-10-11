@@ -1,10 +1,29 @@
+import { Inbox, Search } from 'lucide-react'
 import EmailRow from './EmailRow.jsx'
 
-function EmailList({ emails, folder, onOpenDraft, selectedIds, onSelect, onToggleStar }) {
+function EmailList({
+  emails,
+  folder,
+  onOpenDraft,
+  searchQuery,
+  selectedIds,
+  onSelect,
+  onToggleStar,
+}) {
   if (emails.length === 0) {
+    const isSearching = Boolean(searchQuery.trim())
+
     return (
       <div className="empty-mail-state">
-        <p>No messages in this folder.</p>
+        <span aria-hidden="true" className="empty-mail-icon">
+          {isSearching ? <Search size={24} /> : <Inbox size={24} />}
+        </span>
+        <strong>{isSearching ? 'No matching messages' : 'Nothing here yet'}</strong>
+        <p>
+          {isSearching
+            ? `No messages in ${folder} match “${searchQuery}”.`
+            : 'Messages for this folder will appear here.'}
+        </p>
       </div>
     )
   }
