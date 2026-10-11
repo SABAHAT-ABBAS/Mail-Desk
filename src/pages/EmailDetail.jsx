@@ -47,6 +47,11 @@ function EmailDetail() {
     )
   }
 
+  function archiveMessage() {
+    moveEmailsToFolder(email.id, 'archive')
+    navigate('/mail/archive')
+  }
+
   function moveToTrash() {
     moveEmailsToFolder(email.id, 'trash')
     navigate('/mail/trash')
@@ -87,9 +92,15 @@ function EmailDetail() {
           <ArrowLeft aria-hidden="true" size={19} />
         </button>
         <span className="toolbar-divider" />
-        <button aria-label="Archive" className="icon-button" title="Archive" type="button">
-          <Archive aria-hidden="true" size={18} />
-        </button>
+        {folder === 'archive' ? (
+          <button aria-label="Restore message" className="icon-button" onClick={handleRestore} title="Restore" type="button">
+            <Undo2 aria-hidden="true" size={18} />
+          </button>
+        ) : (
+          <button aria-label="Archive" className="icon-button" onClick={archiveMessage} title="Archive" type="button">
+            <Archive aria-hidden="true" size={18} />
+          </button>
+        )}
 
         {folder === 'spam' ? (
           <button aria-label="Mark as not spam" className="icon-button" onClick={handleNotSpam} title="Not spam" type="button">

@@ -1,4 +1,5 @@
 import {
+  Archive,
   Inbox as InboxIcon,
   Mail,
   MailOpen,
@@ -19,11 +20,13 @@ const folderTitles = {
   important: 'Important',
   sent: 'Sent',
   drafts: 'Drafts',
+  archive: 'Archive',
   spam: 'Spam',
   trash: 'Trash',
 }
 
 const folderNotes = {
+  archive: 'Archived messages are kept here until you restore or move them.',
   spam: 'Messages that may be unwanted or suspicious appear here.',
   trash: 'Messages moved to Trash appear here.',
 }
@@ -158,7 +161,7 @@ function Inbox() {
               </button>
             )}
 
-            {folder === 'trash' && (
+            {(folder === 'trash' || folder === 'archive') && (
               <button
                 aria-label="Restore selected messages"
                 className="icon-button"
@@ -182,8 +185,17 @@ function Inbox() {
               </button>
             )}
 
-            {folder !== 'trash' && folder !== 'spam' && (
+            {folder !== 'trash' && folder !== 'spam' && folder !== 'archive' && (
               <>
+                <button
+                  aria-label="Archive selected messages"
+                  className="icon-button"
+                  onClick={() => runSelectionAction((ids) => moveEmailsToFolder(ids, 'archive'))}
+                  title="Archive"
+                  type="button"
+                >
+                  <Archive aria-hidden="true" size={18} />
+                </button>
                 <button
                   aria-label="Move selected messages to trash"
                   className="icon-button"

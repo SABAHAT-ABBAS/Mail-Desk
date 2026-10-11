@@ -1,4 +1,5 @@
 import {
+  Archive,
   FileText,
   Inbox as InboxIcon,
   PenLine,
@@ -16,11 +17,12 @@ const folders = [
   { label: 'Important', path: 'important', Icon: Tag },
   { label: 'Sent', path: 'sent', Icon: Send },
   { label: 'Drafts', path: 'drafts', Icon: FileText },
+  { label: 'Archive', path: 'archive', Icon: Archive },
   { label: 'Spam', path: 'spam', Icon: ShieldAlert },
   { label: 'Trash', path: 'trash', Icon: Trash2 },
 ]
 
-function Sidebar({ isOpen, onCompose, onNavigate }) {
+function Sidebar({ counts, isOpen, onCompose, onNavigate }) {
   function handleCompose() {
     onCompose()
     onNavigate()
@@ -41,7 +43,12 @@ function Sidebar({ isOpen, onCompose, onNavigate }) {
             to={`/mail/${path}`}
           >
             <Icon aria-hidden="true" size={19} strokeWidth={1.9} />
-            <span>{label}</span>
+            <span className="folder-label">{label}</span>
+            {counts[path] > 0 && (
+              <span aria-label={`${counts[path]} ${label.toLowerCase()} messages`} className="folder-count">
+                {counts[path]}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { mockEmails } from '../../data/mockEmails.js'
 import ComposeWindow from '../email/ComposeWindow.jsx'
@@ -19,6 +19,20 @@ function AppLayout() {
   const [isComposeOpen, setIsComposeOpen] = useState(false)
   const [isComposeMinimized, setIsComposeMinimized] = useState(false)
   const [draft, setDraft] = useState(emptyDraft)
+
+  const folderCounts = useMemo(
+    () => ({
+      inbox: emails.filter((email) => email.folder === 'inbox').length,
+      starred: emails.filter((email) => email.isStarred).length,
+      important: emails.filter((email) => email.isImportant).length,
+      sent: emails.filter((email) => email.folder === 'sent').length,
+      drafts: emails.filter((email) => email.folder === 'drafts').length,
+      archive: emails.filter((email) => email.folder === 'archive').length,
+      spam: emails.filter((email) => email.folder === 'spam').length,
+      trash: emails.filter((email) => email.folder === 'trash').length,
+    }),
+    [emails],
+  )
 
   function handleMenuClick() {
     if (window.matchMedia('(max-width: 680px)').matches) {
@@ -95,7 +109,7 @@ function AppLayout() {
         if (!idSet.has(email.id)) return email
 
         const shouldRememberFolder =
-          (targetFolder === 'spam' || targetFolder === 'trash') &&
+          ['archive', 'spam', 'trash'].includes(targetFolder) &&
           email.folder !== targetFolder
 
         return {
@@ -164,6 +178,7 @@ function AppLayout() {
           />
         )}
         <Sidebar
+          counts={folderCounts}
           isOpen={isSidebarOpen}
           onCompose={openCompose}
           onNavigate={() => setIsSidebarOpen(false)}

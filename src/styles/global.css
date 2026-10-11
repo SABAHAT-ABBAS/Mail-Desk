@@ -1081,3 +1081,27 @@ input:focus-visible {
   color: var(--blue-deep);
   background: #e5edf7;
 }
+
+
+.folder-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.folder-count {
+  min-width: 24px;
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #728096;
+  background: #eef2f7;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.folder-link--active .folder-count {
+  color: #2f67ba;
+  background: #d7e8ff;
+}
