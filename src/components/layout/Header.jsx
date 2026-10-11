@@ -1,6 +1,6 @@
-import { CircleHelp, Mail, Menu, Search, Settings } from 'lucide-react'
+import { CircleHelp, Mail, Menu, Search, Settings, X } from 'lucide-react'
 
-function Header({ onMenuClick }) {
+function Header({ onMenuClick, onSearchChange, searchQuery }) {
   return (
     <header className="app-header">
       <div className="header-brand">
@@ -20,9 +20,31 @@ function Header({ onMenuClick }) {
         </a>
       </div>
 
-      <form aria-label="Email search" className="search-box" role="search" onSubmit={(event) => event.preventDefault()}>
+      <form
+        aria-label="Email search"
+        className="search-box"
+        onSubmit={(event) => event.preventDefault()}
+        role="search"
+      >
         <Search aria-hidden="true" size={20} />
-        <input aria-label="Search mail" placeholder="Search mail" type="search" />
+        <input
+          aria-label="Search mail"
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder="Search mail"
+          type="search"
+          value={searchQuery}
+        />
+        {searchQuery && (
+          <button
+            aria-label="Clear search"
+            className="search-clear-button"
+            onClick={() => onSearchChange('')}
+            title="Clear search"
+            type="button"
+          >
+            <X aria-hidden="true" size={16} />
+          </button>
+        )}
       </form>
 
       <div className="header-actions">

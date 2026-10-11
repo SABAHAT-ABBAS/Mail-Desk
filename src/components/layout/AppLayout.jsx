@@ -15,6 +15,7 @@ function AppLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
   const [emails, setEmails] = useState(mockEmails)
+  const [searchQuery, setSearchQuery] = useState('')
   const [isComposeOpen, setIsComposeOpen] = useState(false)
   const [isComposeMinimized, setIsComposeMinimized] = useState(false)
   const [draft, setDraft] = useState(emptyDraft)
@@ -48,13 +49,27 @@ function AppLayout() {
     closeCompose()
   }
 
-  const markEmailRead = useCallback((id) => {
+  const markEmailsRead = useCallback((ids) => {
+    const idSet = new Set(Array.isArray(ids) ? ids : [ids])
     setEmails((current) =>
       current.map((email) =>
-        email.id === id && !email.isRead ? { ...email, isRead: true } : email,
+        idSet.has(email.id) && !email.isRead ? { ...email, isRead: true } : email,
       ),
     )
   }, [])
+
+  const markEmailsUnread = useCallback((ids) => {
+    const idSet = new Set(Array.isArray(ids) ? ids : [ids])
+    setEmails((current) =>
+      current.map((email) =>
+        idSet.has(email.id) && email.isRead ? { ...email, isRead: false } : email,
+      ),
+    )
+  }, [])
+
+  const markEmailRead = useCallback((id) => {
+    markEmailsRead(id)
+  }, [markEmailsRead])
 
   const toggleEmailStar = useCallback((id) => {
     setEmails((current) =>
@@ -134,7 +149,11 @@ function AppLayout() {
 
   return (
     <div className="app-shell">
-      <Header onMenuClick={handleMenuClick} />
+      <Header
+        onMenuClick={handleMenuClick}
+        onSearchChange={setSearchQuery}
+        searchQuery={searchQuery}
+      />
       <div className={`workspace${isSidebarCollapsed ? ' workspace--sidebar-collapsed' : ''}`}>
         {isSidebarOpen && (
           <button
@@ -154,9 +173,12 @@ function AppLayout() {
             context={{
               emails,
               markEmailRead,
+              markEmailsRead,
+              markEmailsUnread,
               markNotSpam,
               moveEmailsToFolder,
               restoreEmails,
+              searchQuery,
               toggleEmailImportant,
               toggleEmailStar,
             }}

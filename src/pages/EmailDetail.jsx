@@ -20,6 +20,7 @@ function EmailDetail() {
   const {
     emails,
     markEmailRead,
+    markEmailsUnread,
     markNotSpam,
     moveEmailsToFolder,
     restoreEmails,
@@ -74,6 +75,11 @@ function EmailDetail() {
     navigate(`/mail/${destination}`)
   }
 
+  function handleMarkUnread() {
+    markEmailsUnread(email.id)
+    navigate(`/mail/${folder}`)
+  }
+
   return (
     <section aria-labelledby="email-detail-subject" className="email-detail">
       <div aria-label="Message toolbar" className="detail-toolbar" role="toolbar">
@@ -114,7 +120,13 @@ function EmailDetail() {
         >
           <Tag aria-hidden="true" fill={email.isImportant ? 'currentColor' : 'none'} size={18} />
         </button>
-        <button aria-label="Mark unread" className="icon-button" title="Mark unread" type="button">
+        <button
+          aria-label="Mark unread"
+          className="icon-button"
+          onClick={handleMarkUnread}
+          title="Mark unread"
+          type="button"
+        >
           <Mail aria-hidden="true" size={18} />
         </button>
         <button aria-label="More options" className="icon-button" title="More options" type="button">

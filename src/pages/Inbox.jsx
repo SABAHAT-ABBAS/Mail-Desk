@@ -1,5 +1,7 @@
 import {
   Inbox as InboxIcon,
+  Mail,
+  MailOpen,
   MoreHorizontal,
   RefreshCw,
   ShieldAlert,
@@ -30,9 +32,12 @@ function Inbox() {
   const { folder = 'inbox' } = useParams()
   const {
     emails,
+    markEmailsRead,
+    markEmailsUnread,
     markNotSpam,
     moveEmailsToFolder,
     restoreEmails,
+    searchQuery,
     toggleEmailImportant,
     toggleEmailStar,
   } = useOutletContext()
@@ -40,10 +45,32 @@ function Inbox() {
   const [selectedIds, setSelectedIds] = useState([])
 
   const visibleEmails = useMemo(() => {
-    if (folder === 'starred') return emails.filter((email) => email.isStarred)
-    if (folder === 'important') return emails.filter((email) => email.isImportant)
-    return emails.filter((email) => email.folder === folder)
-  }, [emails, folder])
+    let folderEmails
+    if (folder === 'starred') {
+      folderEmails = emails.filter((email) => email.isStarred)
+    } else if (folder === 'important') {
+      folderEmails = emails.filter((email) => email.isImportant)
+    } else {
+      folderEmails = emails.filter((email) => email.folder === folder)
+    }
+
+    const normalizedQuery = searchQuery.trim().toLowerCase()
+    if (!normalizedQuery) return folderEmails
+
+    return folderEmails.filter((email) => {
+      const searchableText = [
+        email.sender,
+        email.recipient,
+        email.subject,
+        email.preview,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+
+      return searchableText.includes(normalizedQuery)
+    })
+  }, [emails, folder, searchQuery])
 
   const visibleIdSet = new Set(visibleEmails.map((email) => email.id))
   const activeSelectedIds = selectedIds.filter((id) => visibleIdSet.has(id))
@@ -52,8 +79,7 @@ function Inbox() {
 
   function handleSelectAll() {
     if (allVisibleSelected) {
-      const visibleIds = new Set(visibleEmails.map((email) => email.id))
-      setSelectedIds((current) => current.filter((id) => !visibleIds.has(id)))
+      setSelectedIds((current) => current.filter((id) => !visibleIdSet.has(id)))
       return
     }
 
@@ -73,12 +99,21 @@ function Inbox() {
     setSelectedIds([])
   }
 
+  const selectedEmails = emails.filter((email) => activeSelectedIds.includes(email.id))
+  const hasUnreadSelected = selectedEmails.some((email) => !email.isRead)
+  const hasReadSelected = selectedEmails.some((email) => email.isRead)
+
   return (
     <section aria-labelledby="page-title" className="mail-view">
       <div className="page-heading">
         <div>
           <h1 id="page-title">{title}</h1>
           {folderNotes[folder] && <p className="folder-note">{folderNotes[folder]}</p>}
+          {searchQuery && (
+            <p className="folder-note">
+              Showing results for “{searchQuery}”
+            </p>
+          )}
         </div>
         <span className="message-count">
           {visibleEmails.length} {visibleEmails.length === 1 ? 'message' : 'messages'}
@@ -99,6 +134,30 @@ function Inbox() {
 
         {activeSelectedIds.length > 0 ? (
           <>
+            {hasUnreadSelected && (
+              <button
+                aria-label="Mark selected messages as read"
+                className="icon-button"
+                onClick={() => runSelectionAction(markEmailsRead)}
+                title="Mark as read"
+                type="button"
+              >
+                <MailOpen aria-hidden="true" size={18} />
+              </button>
+            )}
+
+            {hasReadSelected && (
+              <button
+                aria-label="Mark selected messages as unread"
+                className="icon-button"
+                onClick={() => runSelectionAction(markEmailsUnread)}
+                title="Mark as unread"
+                type="button"
+              >
+                <Mail aria-hidden="true" size={18} />
+              </button>
+            )}
+
             {folder === 'trash' && (
               <button
                 aria-label="Restore selected messages"

@@ -1061,3 +1061,23 @@ input:focus-visible {
   color: #d28b1d;
   background: #fff5dc;
 }
+
+
+.search-clear-button {
+  display: inline-grid;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: #748196;
+  background: transparent;
+  cursor: pointer;
+}
+
+.search-clear-button:hover {
+  color: var(--blue-deep);
+  background: #e5edf7;
+}
