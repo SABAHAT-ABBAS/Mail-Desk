@@ -1,6 +1,6 @@
-import { CircleHelp, Mail, Menu, Search, Settings, X } from 'lucide-react'
+import { CircleHelp, LogOut, Mail, Menu, Search, Settings, X } from 'lucide-react'
 
-function Header({ onMenuClick, onSearchChange, searchQuery }) {
+function Header({ onMenuClick, onSearchChange, searchQuery, user, onLogout }) {
   return (
     <header className="app-header">
       <div className="header-brand">
@@ -66,14 +66,17 @@ function Header({ onMenuClick, onSearchChange, searchQuery }) {
         >
           <Settings aria-hidden="true" size={20} />
         </button>
+        <span aria-label={user?.email} className="profile-avatar" title={user?.email}>
+          {user?.name?.charAt(0).toUpperCase() || 'U'}
+        </span>
         <button
-          aria-label="User profile — available in Phase 2"
-          className="profile-avatar"
-          disabled
-          title="Profile features will be connected in Phase 2"
+          aria-label="Sign out"
+          className="icon-button header-logout"
+          onClick={onLogout}
+          title="Sign out"
           type="button"
         >
-          A
+          <LogOut aria-hidden="true" size={19} />
         </button>
       </div>
     </header>

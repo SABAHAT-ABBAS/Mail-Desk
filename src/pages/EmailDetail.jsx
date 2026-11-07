@@ -177,13 +177,7 @@ function EmailDetail() {
         </div>
 
         <div className="message-body">
-          <p>Hello,</p>
-          <p>{email.preview}</p>
-          <p>
-            This message is displayed using MailDesk&apos;s Phase 1 mock data. The final backend
-            functionality will be connected in a later phase.
-          </p>
-          <p>Regards,<br />{email.sender}</p>
+          <p style={{ whiteSpace: 'pre-wrap' }}>{email.body || email.preview}</p>
         </div>
 
         <div className="message-actions">

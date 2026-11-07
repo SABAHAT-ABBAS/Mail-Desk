@@ -1,6 +1,13 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet } from 'react-router-dom'
-import { mockEmails } from '../../data/mockEmails.js'
+import {
+  bulkMessageAction,
+  deleteMessage,
+  getMessages,
+  sendMessage,
+  updateMessage,
+} from '../../services/api.js'
+import { useAuth } from '../../context/auth.js'
 import ComposeWindow from '../email/ComposeWindow.jsx'
 import Header from './Header.jsx'
 import Sidebar from './Sidebar.jsx'
@@ -11,21 +18,52 @@ const emptyDraft = {
   body: '',
 }
 
-function previewFromBody(body) {
-  const normalized = body.trim().replace(/\s+/g, ' ')
-  if (!normalized) return 'No message content yet.'
-  return normalized.length > 110 ? `${normalized.slice(0, 107)}...` : normalized
-}
-
 function AppLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
-  const [emails, setEmails] = useState(mockEmails)
+  const [emails, setEmails] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
   const [isComposeOpen, setIsComposeOpen] = useState(false)
   const [isComposeMinimized, setIsComposeMinimized] = useState(false)
   const [draft, setDraft] = useState(emptyDraft)
   const [editingDraftId, setEditingDraftId] = useState(null)
+  const [isEditingExistingDraft, setIsEditingExistingDraft] = useState(false)
+  const { user, logout, invalidateSession } = useAuth()
+  const [requestError, setRequestError] = useState('')
+  const saveDraftTimer = useRef(null)
+
+  const replaceMessages = useCallback((messages) => {
+    setEmails(Array.isArray(messages) ? messages : [])
+  }, [])
+
+  useEffect(() => {
+    let active = true
+
+    async function initializeMailbox() {
+      try {
+        const response = await getMessages('all', '')
+        if (active) {
+          replaceMessages(response.messages)
+          setRequestError('')
+        }
+      } catch (error) {
+        if (!active) return
+
+        replaceMessages([])
+        if (error.status === 401) {
+          invalidateSession()
+        } else {
+          setRequestError(error.message)
+        }
+      }
+    }
+
+    initializeMailbox()
+    return () => {
+      active = false
+      window.clearTimeout(saveDraftTimer.current)
+    }
+  }, [invalidateSession, replaceMessages, user?.id])
 
   const folderCounts = useMemo(
     () => ({
@@ -50,17 +88,51 @@ function AppLayout() {
     setIsSidebarCollapsed((isCollapsed) => !isCollapsed)
   }
 
-  function openCompose() {
-    if (editingDraftId !== null) {
-      setEditingDraftId(null)
-      setDraft(emptyDraft)
+  const mergeMessages = useCallback((messages) => {
+    const updatedMessages = Array.isArray(messages) ? messages : [messages]
+    setEmails((current) =>
+      current.map((email) => {
+        const updated = updatedMessages.find((message) => message?.id === email.id)
+        return updated ? { ...email, ...updated } : email
+      }),
+    )
+  }, [])
+
+  const handleRequestError = useCallback((error) => {
+    if (error.status === 401) {
+      setEmails([])
+      setIsComposeOpen(false)
+      invalidateSession()
     }
-    setIsComposeOpen(true)
-    setIsComposeMinimized(false)
+    setRequestError(error.message)
+  }, [invalidateSession])
+
+  async function openCompose() {
+    if (!user) return
+
+    setRequestError('')
+    try {
+      const { message } = await sendMessage({
+        to: '',
+        subject: '',
+        body: '',
+        folder: 'drafts',
+      })
+      setEmails((current) => [message, ...current])
+      setEditingDraftId(message.id)
+      setIsEditingExistingDraft(false)
+      setDraft(emptyDraft)
+      setIsComposeOpen(true)
+      setIsComposeMinimized(false)
+    } catch (error) {
+      handleRequestError(error)
+    }
   }
 
   const openDraftEditor = useCallback((email) => {
+    window.clearTimeout(saveDraftTimer.current)
     setEditingDraftId(email.id)
+    setIsEditingExistingDraft(true)
     setDraft({
       to: email.recipient ?? '',
       subject: email.subject ?? '',
@@ -69,204 +141,205 @@ function AppLayout() {
     setIsComposeOpen(true)
     setIsComposeMinimized(false)
     setIsSidebarOpen(false)
+    setRequestError('')
   }, [])
+
+  async function persistDraft(id, nextDraft) {
+    const { message } = await updateMessage(id, 'updateDraft', {
+      recipient: nextDraft.to,
+      subject: nextDraft.subject,
+      body: nextDraft.body,
+    })
+    mergeMessages(message)
+  }
 
   function handleDraftChange(nextDraft) {
     setDraft(nextDraft)
+    setRequestError('')
 
     if (editingDraftId === null) return
 
-    setEmails((current) =>
-      current.map((email) =>
-        email.id === editingDraftId
-          ? {
-              ...email,
-              recipient: nextDraft.to,
-              subject: nextDraft.subject,
-              body: nextDraft.body,
-              preview: previewFromBody(nextDraft.body),
-            }
-          : email,
-      ),
-    )
+    window.clearTimeout(saveDraftTimer.current)
+    const id = editingDraftId
+    saveDraftTimer.current = window.setTimeout(() => {
+      persistDraft(id, nextDraft).catch(handleRequestError)
+    }, 500)
   }
 
-  function closeCompose() {
+  async function closeCompose() {
+    window.clearTimeout(saveDraftTimer.current)
+    if (editingDraftId !== null) {
+      try {
+        await persistDraft(editingDraftId, draft)
+      } catch (error) {
+        handleRequestError(error)
+        return
+      }
+    }
+
     setIsComposeOpen(false)
     setIsComposeMinimized(false)
-
-    if (editingDraftId !== null) {
-      setEditingDraftId(null)
-      setDraft(emptyDraft)
-    }
+    setEditingDraftId(null)
+    setIsEditingExistingDraft(false)
+    setDraft(emptyDraft)
   }
 
-  function discardDraft() {
+  async function discardDraft() {
+    window.clearTimeout(saveDraftTimer.current)
     if (editingDraftId !== null) {
+      try {
+        await deleteMessage(editingDraftId)
+      } catch (error) {
+        handleRequestError(error)
+        return
+      }
       setEmails((current) => current.filter((email) => email.id !== editingDraftId))
     }
 
     setEditingDraftId(null)
+    setIsEditingExistingDraft(false)
     setDraft(emptyDraft)
     setIsComposeOpen(false)
     setIsComposeMinimized(false)
+    setRequestError('')
   }
 
-  function sendDraft() {
-    const sentPreview = previewFromBody(draft.body)
+  async function sendDraft() {
+    window.clearTimeout(saveDraftTimer.current)
+    setRequestError('')
 
-    if (editingDraftId !== null) {
-      setEmails((current) =>
-        current.map((email) =>
-          email.id === editingDraftId
-            ? {
-                ...email,
-                folder: 'sent',
-                sender: 'Me',
-                recipient: draft.to,
-                subject: draft.subject || '(No subject)',
-                body: draft.body,
-                preview: sentPreview,
-                date: 'Just now',
-                isRead: true,
-                previousFolder: undefined,
-              }
-            : email,
-        ),
-      )
-    } else {
+    try {
+      let message
+      if (editingDraftId !== null) {
+        const response = await updateMessage(editingDraftId, 'sendDraft', {
+          recipient: draft.to,
+          subject: draft.subject,
+          body: draft.body,
+        })
+        message = response.message
+      } else {
+        const response = await sendMessage({ ...draft, folder: 'sent' })
+        message = response.message
+      }
+
       setEmails((current) => {
-        const nextId = current.reduce((maxId, email) => Math.max(maxId, email.id), 0) + 1
-        return [
-          {
-            id: nextId,
-            folder: 'sent',
-            sender: 'Me',
-            recipient: draft.to,
-            subject: draft.subject || '(No subject)',
-            body: draft.body,
-            preview: sentPreview,
-            date: 'Just now',
-            isRead: true,
-            isStarred: false,
-            isImportant: false,
-            hasAttachment: false,
-          },
-          ...current,
-        ]
+        const exists = current.some((email) => email.id === message.id)
+        return exists
+          ? current.map((email) => (email.id === message.id ? { ...email, ...message } : email))
+          : [message, ...current]
       })
+      setEditingDraftId(null)
+      setIsEditingExistingDraft(false)
+      setDraft(emptyDraft)
+      setIsComposeOpen(false)
+      setIsComposeMinimized(false)
+    } catch (error) {
+      handleRequestError(error)
     }
-
-    setEditingDraftId(null)
-    setDraft(emptyDraft)
-    setIsComposeOpen(false)
-    setIsComposeMinimized(false)
   }
 
-  const markEmailsRead = useCallback((ids) => {
-    const idSet = new Set(Array.isArray(ids) ? ids : [ids])
-    setEmails((current) =>
-      current.map((email) =>
-        idSet.has(email.id) && !email.isRead ? { ...email, isRead: true } : email,
-      ),
-    )
-  }, [])
+  const markEmailsRead = useCallback(async (ids) => {
+    try {
+      const response = await bulkMessageAction('markRead', ids)
+      mergeMessages(response.messages)
+      setRequestError('')
+    } catch (error) {
+      handleRequestError(error)
+    }
+  }, [handleRequestError, mergeMessages])
 
-  const markEmailsUnread = useCallback((ids) => {
-    const idSet = new Set(Array.isArray(ids) ? ids : [ids])
-    setEmails((current) =>
-      current.map((email) =>
-        idSet.has(email.id) && email.isRead ? { ...email, isRead: false } : email,
-      ),
-    )
-  }, [])
+  const markEmailsUnread = useCallback(async (ids) => {
+    try {
+      const response = await bulkMessageAction('markUnread', ids)
+      mergeMessages(response.messages)
+      setRequestError('')
+    } catch (error) {
+      handleRequestError(error)
+    }
+  }, [handleRequestError, mergeMessages])
 
   const markEmailRead = useCallback((id) => {
-    markEmailsRead(id)
+    markEmailsRead([id])
   }, [markEmailsRead])
 
-  const toggleEmailStar = useCallback((id) => {
-    setEmails((current) =>
-      current.map((email) =>
-        email.id === id ? { ...email, isStarred: !email.isStarred } : email,
-      ),
-    )
-  }, [])
+  const toggleEmailStar = useCallback(async (id) => {
+    try {
+      const response = await updateMessage(id, 'toggleStar')
+      mergeMessages(response.message)
+      setRequestError('')
+    } catch (error) {
+      handleRequestError(error)
+    }
+  }, [handleRequestError, mergeMessages])
 
-  const toggleEmailImportant = useCallback((ids) => {
-    const idSet = new Set(Array.isArray(ids) ? ids : [ids])
-    setEmails((current) =>
-      current.map((email) =>
-        idSet.has(email.id) ? { ...email, isImportant: !email.isImportant } : email,
-      ),
-    )
-  }, [])
+  const toggleEmailImportant = useCallback(async (ids) => {
+    try {
+      const response = await bulkMessageAction('toggleImportant', ids)
+      mergeMessages(response.messages)
+      setRequestError('')
+    } catch (error) {
+      handleRequestError(error)
+    }
+  }, [handleRequestError, mergeMessages])
 
-  const moveEmailsToFolder = useCallback((ids, targetFolder) => {
-    const idSet = new Set(Array.isArray(ids) ? ids : [ids])
-    setEmails((current) =>
-      current.map((email) => {
-        if (!idSet.has(email.id)) return email
+  const moveEmailsToFolder = useCallback(async (ids, targetFolder) => {
+    try {
+      const response = await bulkMessageAction('moveToFolder', ids, { targetFolder })
+      mergeMessages(response.messages)
+      setRequestError('')
+    } catch (error) {
+      handleRequestError(error)
+    }
+  }, [handleRequestError, mergeMessages])
 
-        const shouldRememberFolder =
-          ['archive', 'spam', 'trash'].includes(targetFolder) &&
-          email.folder !== targetFolder
+  const restoreEmails = useCallback(async (ids) => {
+    try {
+      const response = await bulkMessageAction('restore', ids)
+      mergeMessages(response.messages)
+      setRequestError('')
+    } catch (error) {
+      handleRequestError(error)
+    }
+  }, [handleRequestError, mergeMessages])
 
-        return {
-          ...email,
-          previousFolder: shouldRememberFolder ? email.folder : email.previousFolder,
-          folder: targetFolder,
-        }
-      }),
-    )
-  }, [])
+  const markNotSpam = useCallback(async (ids) => {
+    try {
+      const response = await bulkMessageAction('markNotSpam', ids)
+      mergeMessages(response.messages)
+      setRequestError('')
+    } catch (error) {
+      handleRequestError(error)
+    }
+  }, [handleRequestError, mergeMessages])
 
-  const restoreEmails = useCallback((ids) => {
-    const idSet = new Set(Array.isArray(ids) ? ids : [ids])
-    setEmails((current) =>
-      current.map((email) => {
-        if (!idSet.has(email.id)) return email
-
-        const restoredFolder =
-          email.previousFolder && !['spam', 'trash'].includes(email.previousFolder)
-            ? email.previousFolder
-            : 'inbox'
-
-        return {
-          ...email,
-          folder: restoredFolder,
-          previousFolder: undefined,
-        }
-      }),
-    )
-  }, [])
-
-  const markNotSpam = useCallback((ids) => {
-    const idSet = new Set(Array.isArray(ids) ? ids : [ids])
-    setEmails((current) =>
-      current.map((email) => {
-        if (!idSet.has(email.id)) return email
-
-        const restoredFolder =
-          email.previousFolder && email.previousFolder !== 'spam'
-            ? email.previousFolder
-            : 'inbox'
-
-        return {
-          ...email,
-          folder: restoredFolder === 'trash' ? 'inbox' : restoredFolder,
-          previousFolder: undefined,
-        }
-      }),
-    )
-  }, [])
+  const outletContext = {
+    emails,
+    markEmailRead,
+    markEmailsRead,
+    markEmailsUnread,
+    markNotSpam,
+    moveEmailsToFolder,
+    openDraftEditor,
+    restoreEmails,
+    searchQuery,
+    toggleEmailImportant,
+    toggleEmailStar,
+  }
 
   return (
     <div className="app-shell">
       <Header
+        onLogout={async () => {
+          try {
+            await logout()
+          } catch (error) {
+            handleRequestError(error)
+          }
+        }}
         onMenuClick={handleMenuClick}
         onSearchChange={setSearchQuery}
         searchQuery={searchQuery}
+        user={user}
       />
       <div className={`workspace${isSidebarCollapsed ? ' workspace--sidebar-collapsed' : ''}`}>
         {isSidebarOpen && (
@@ -284,28 +357,15 @@ function AppLayout() {
           onNavigate={() => setIsSidebarOpen(false)}
         />
         <main className="main-panel">
-          <Outlet
-            context={{
-              emails,
-              markEmailRead,
-              markEmailsRead,
-              markEmailsUnread,
-              markNotSpam,
-              moveEmailsToFolder,
-              openDraftEditor,
-              restoreEmails,
-              searchQuery,
-              toggleEmailImportant,
-              toggleEmailStar,
-            }}
-          />
+          {requestError && <p className="folder-note" role="alert">{requestError}</p>}
+          <Outlet context={outletContext} />
         </main>
       </div>
 
       {isComposeOpen && (
         <ComposeWindow
           draft={draft}
-          isEditingDraft={editingDraftId !== null}
+          isEditingDraft={isEditingExistingDraft}
           isMinimized={isComposeMinimized}
           onChange={handleDraftChange}
           onClose={closeCompose}
