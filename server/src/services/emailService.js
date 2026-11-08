@@ -1,7 +1,8 @@
 import { query, withTransaction } from '../config/db.js'
+import { buildMessageSearchCondition } from './messageSearch.js'
+import { isValidEmail } from '../../../shared/emailValidation.js'
 
 const VALID_FOLDERS = new Set(['inbox', 'sent', 'drafts', 'archive', 'spam', 'trash'])
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export class InvalidMessageRequestError extends Error {
   constructor(message) {
@@ -75,10 +76,10 @@ export async function listMessagesForUser({ userId, folder = 'inbox', search = '
     values.push(normalizedFolder)
   }
 
-  if (normalizedSearch) {
-    const pattern = `%${normalizedSearch}%`
-    conditions.push('(sender LIKE ? OR recipient LIKE ? OR subject LIKE ? OR preview LIKE ? OR body LIKE ?)')
-    values.push(pattern, pattern, pattern, pattern, pattern)
+  const searchCondition = buildMessageSearchCondition(normalizedSearch)
+  if (searchCondition) {
+    conditions.push(searchCondition.sql)
+    values.push(...searchCondition.values)
   }
 
   const whereClause = conditions.join(' AND ')
@@ -137,8 +138,8 @@ export async function createMessage({ userId, sender, recipient, subject, body, 
   }
 
   if (
-    normalizedRecipient.length > 160 ||
-    (normalizedRecipient && !EMAIL_PATTERN.test(normalizedRecipient))
+    normalizedRecipient &&
+    !isValidEmail(recipient)
   ) {
     throw new InvalidMessageRequestError('Enter a valid recipient email address.')
   }
@@ -287,8 +288,7 @@ export async function updateDraft({ userId, id, recipient, subject, body }) {
   const normalizedBody = getOptionalText(body, 'Message body')
 
   if (
-    normalizedRecipient.length > 160 ||
-    (normalizedRecipient && !EMAIL_PATTERN.test(normalizedRecipient)) ||
+    (normalizedRecipient && !isValidEmail(recipient)) ||
     normalizedSubject.length > 255 ||
     normalizedBody.length > 60000
   ) {
@@ -319,8 +319,7 @@ export async function sendDraft({ userId, sender, id, recipient, subject, body }
   const normalizedBody = getOptionalText(body, 'Message body')
 
   if (
-    normalizedRecipient.length > 160 ||
-    !EMAIL_PATTERN.test(normalizedRecipient) ||
+    !isValidEmail(recipient) ||
     normalizedSubject.length > 255 ||
     normalizedBody.length > 60000
   ) {

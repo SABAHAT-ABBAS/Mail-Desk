@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "test": "node --test tests/databaseConfig.test.js tests/integrationTestDatabase.test.js",
+    "test": "node --test tests/databaseConfig.test.js tests/integrationTestDatabase.test.js tests/messageSearch.test.js tests/emailValidation.test.js",
     "test:db-integration": "node --test tests/api.integration.test.js"
   },
   "dependencies": {

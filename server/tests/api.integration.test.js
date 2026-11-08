@@ -234,7 +234,7 @@ test('MySQL auth, persistence, logout, and message ownership', async () => {
       body: {
         to: 'recipient@example.test',
         subject: `Ownership test ${suffix}`,
-        body: 'Persist this message in MySQL.',
+        body: `BodySearchMarker-${suffix}`,
         folder: 'sent',
       },
     })
@@ -244,6 +244,34 @@ test('MySQL auth, persistence, logout, and message ownership', async () => {
     const userBRead = await request(`/api/messages/${messageId}`, { token: tokenB })
     assert.equal(userARead.status, 200)
     assert.equal(userBRead.status, 404)
+
+    const bodySearch = await request(
+      `/api/messages?folder=all&search=${encodeURIComponent(`BodySearchMarker-${suffix}`)}`,
+      { token: tokenA },
+    )
+    assert.equal(bodySearch.status, 200)
+    assert.equal(bodySearch.body.messages.some((message) => message.id === messageId), true)
+
+    const [messageCountBeforeRefresh] = await pool.execute(
+      'SELECT COUNT(*) AS message_count FROM messages WHERE user_id = ?',
+      [registeredA.body.user.id],
+    )
+    const refreshFirst = await request('/api/messages?folder=all', { token: tokenA })
+    const refreshSecond = await request('/api/messages?folder=all', { token: tokenA })
+    const [messageCountAfterRefresh] = await pool.execute(
+      'SELECT COUNT(*) AS message_count FROM messages WHERE user_id = ?',
+      [registeredA.body.user.id],
+    )
+    assert.equal(refreshFirst.status, 200)
+    assert.equal(refreshSecond.status, 200)
+    assert.equal(
+      refreshSecond.body.messages.filter((message) => message.id === messageId).length,
+      1,
+    )
+    assert.equal(
+      Number(messageCountAfterRefresh[0].message_count),
+      Number(messageCountBeforeRefresh[0].message_count),
+    )
 
     const userBList = await request('/api/messages?folder=all', { token: tokenB })
     const userAList = await request('/api/messages?folder=all', { token: tokenA })

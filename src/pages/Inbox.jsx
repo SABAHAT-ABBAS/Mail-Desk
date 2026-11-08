@@ -35,12 +35,16 @@ function Inbox() {
   const { folder = 'inbox' } = useParams()
   const {
     emails,
+    isRefreshing,
+    isSearchLoading,
     markEmailsRead,
     markEmailsUnread,
     markNotSpam,
     moveEmailsToFolder,
     openDraftEditor,
+    refreshMessages,
     restoreEmails,
+    searchResults,
     searchQuery,
     toggleEmailImportant,
     toggleEmailStar,
@@ -49,32 +53,18 @@ function Inbox() {
   const [selectedIds, setSelectedIds] = useState([])
 
   const visibleEmails = useMemo(() => {
+    const sourceEmails = searchQuery.trim() ? searchResults : emails
     let folderEmails
     if (folder === 'starred') {
-      folderEmails = emails.filter((email) => email.isStarred)
+      folderEmails = sourceEmails.filter((email) => email.isStarred)
     } else if (folder === 'important') {
-      folderEmails = emails.filter((email) => email.isImportant)
+      folderEmails = sourceEmails.filter((email) => email.isImportant)
     } else {
-      folderEmails = emails.filter((email) => email.folder === folder)
+      folderEmails = sourceEmails.filter((email) => email.folder === folder)
     }
 
-    const normalizedQuery = searchQuery.trim().toLowerCase()
-    if (!normalizedQuery) return folderEmails
-
-    return folderEmails.filter((email) => {
-      const searchableText = [
-        email.sender,
-        email.recipient,
-        email.subject,
-        email.preview,
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase()
-
-      return searchableText.includes(normalizedQuery)
-    })
-  }, [emails, folder, searchQuery])
+    return folderEmails
+  }, [emails, folder, searchQuery, searchResults])
 
   const visibleIdSet = new Set(visibleEmails.map((email) => email.id))
   const activeSelectedIds = selectedIds.filter((id) => visibleIdSet.has(id))
@@ -115,7 +105,7 @@ function Inbox() {
           {folderNotes[folder] && <p className="folder-note">{folderNotes[folder]}</p>}
           {searchQuery && (
             <p className="folder-note">
-              Showing results for “{searchQuery}”
+              {isSearchLoading ? 'Searching…' : `Showing results for “${searchQuery}”`}
             </p>
           )}
         </div>
@@ -230,7 +220,15 @@ function Inbox() {
           </>
         ) : (
           <>
-            <button aria-label="Refresh" className="icon-button" title="Refresh" type="button">
+            <button
+              aria-label={isRefreshing ? 'Refreshing messages' : 'Refresh'}
+              aria-busy={isRefreshing}
+              className={`icon-button${isRefreshing ? ' icon-button--loading' : ''}`}
+              disabled={isRefreshing}
+              onClick={refreshMessages}
+              title={isRefreshing ? 'Refreshing messages' : 'Refresh'}
+              type="button"
+            >
               <RefreshCw aria-hidden="true" size={18} />
             </button>
             <button

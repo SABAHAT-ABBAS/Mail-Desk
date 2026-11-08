@@ -3,9 +3,9 @@ import jwt from 'jsonwebtoken'
 import { randomUUID } from 'node:crypto'
 import { jwtSecret } from '../config/env.js'
 import { query, withTransaction } from '../config/db.js'
+import { isValidEmail } from '../../../shared/emailValidation.js'
 
 const TOKEN_LIFETIME_SECONDS = 12 * 60 * 60
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export class AuthenticationError extends Error {
   constructor(message = 'Invalid email or password.') {
@@ -66,7 +66,7 @@ export async function registerUser(input) {
     throw new InvalidRequestError('Name is required and must be 120 characters or fewer.')
   }
 
-  if (!EMAIL_PATTERN.test(normalizedEmail) || normalizedEmail.length > 160) {
+  if (!isValidEmail(normalizedEmail)) {
     throw new InvalidRequestError('Enter a valid email address.')
   }
 

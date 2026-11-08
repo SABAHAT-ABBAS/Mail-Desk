@@ -8,6 +8,7 @@ import {
   updateMessage,
 } from '../../services/api.js'
 import { useAuth } from '../../context/auth.js'
+import { isValidEmail } from '../../../shared/emailValidation.js'
 import ComposeWindow from '../email/ComposeWindow.jsx'
 import Header from './Header.jsx'
 import Sidebar from './Sidebar.jsx'
@@ -22,7 +23,10 @@ function AppLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
   const [emails, setEmails] = useState([])
+  const [searchResults, setSearchResults] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const [isSearchLoading, setIsSearchLoading] = useState(false)
   const [isComposeOpen, setIsComposeOpen] = useState(false)
   const [isComposeMinimized, setIsComposeMinimized] = useState(false)
   const [draft, setDraft] = useState(emptyDraft)
@@ -30,11 +34,30 @@ function AppLayout() {
   const [isEditingExistingDraft, setIsEditingExistingDraft] = useState(false)
   const { user, logout, invalidateSession } = useAuth()
   const [requestError, setRequestError] = useState('')
+  const [composeRequestError, setComposeRequestError] = useState('')
   const saveDraftTimer = useRef(null)
 
   const replaceMessages = useCallback((messages) => {
     setEmails(Array.isArray(messages) ? messages : [])
   }, [])
+
+  const handleRequestError = useCallback((error) => {
+    if (error.status === 401) {
+      setEmails([])
+      setSearchResults([])
+      setIsComposeOpen(false)
+      invalidateSession()
+    }
+    setRequestError(error.message)
+  }, [invalidateSession])
+
+  const handleComposeRequestError = useCallback((error) => {
+    if (error.status === 401) {
+      handleRequestError(error)
+      return
+    }
+    setComposeRequestError(error.message)
+  }, [handleRequestError])
 
   useEffect(() => {
     let active = true
@@ -64,6 +87,50 @@ function AppLayout() {
       window.clearTimeout(saveDraftTimer.current)
     }
   }, [invalidateSession, replaceMessages, user?.id])
+
+  useEffect(() => {
+    const normalizedSearch = searchQuery.trim()
+    if (!normalizedSearch) return undefined
+
+    let active = true
+    const timer = window.setTimeout(async () => {
+      if (active) setIsSearchLoading(true)
+      try {
+        const response = await getMessages('all', normalizedSearch)
+        if (active) {
+          setSearchResults(Array.isArray(response.messages) ? response.messages : [])
+          setRequestError('')
+        }
+      } catch (error) {
+        if (active) handleRequestError(error)
+      } finally {
+        if (active) setIsSearchLoading(false)
+      }
+    }, 250)
+
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [handleRequestError, searchQuery])
+
+  const refreshMessages = useCallback(async () => {
+    setIsRefreshing(true)
+    try {
+      const normalizedSearch = searchQuery.trim()
+      const response = await getMessages('all', normalizedSearch)
+      if (normalizedSearch) {
+        setSearchResults(Array.isArray(response.messages) ? response.messages : [])
+      } else {
+        replaceMessages(response.messages)
+      }
+      setRequestError('')
+    } catch (error) {
+      handleRequestError(error)
+    } finally {
+      setIsRefreshing(false)
+    }
+  }, [handleRequestError, replaceMessages, searchQuery])
 
   const folderCounts = useMemo(
     () => ({
@@ -98,19 +165,11 @@ function AppLayout() {
     )
   }, [])
 
-  const handleRequestError = useCallback((error) => {
-    if (error.status === 401) {
-      setEmails([])
-      setIsComposeOpen(false)
-      invalidateSession()
-    }
-    setRequestError(error.message)
-  }, [invalidateSession])
-
   async function openCompose() {
     if (!user) return
 
     setRequestError('')
+    setComposeRequestError('')
     try {
       const { message } = await sendMessage({
         to: '',
@@ -142,27 +201,43 @@ function AppLayout() {
     setIsComposeMinimized(false)
     setIsSidebarOpen(false)
     setRequestError('')
+    setComposeRequestError(
+      email.recipient?.trim() && !isValidEmail(email.recipient)
+        ? 'Please enter a valid email address.'
+        : '',
+    )
   }, [])
 
   async function persistDraft(id, nextDraft) {
+    if (nextDraft.to.trim() && !isValidEmail(nextDraft.to)) {
+      throw new Error('Please enter a valid email address.')
+    }
+
     const { message } = await updateMessage(id, 'updateDraft', {
       recipient: nextDraft.to,
       subject: nextDraft.subject,
       body: nextDraft.body,
     })
     mergeMessages(message)
+    setComposeRequestError('')
   }
 
   function handleDraftChange(nextDraft) {
     setDraft(nextDraft)
     setRequestError('')
+    setComposeRequestError('')
 
     if (editingDraftId === null) return
+    if (nextDraft.to.trim() && !isValidEmail(nextDraft.to)) {
+      setComposeRequestError('Please enter a valid email address.')
+      window.clearTimeout(saveDraftTimer.current)
+      return
+    }
 
     window.clearTimeout(saveDraftTimer.current)
     const id = editingDraftId
     saveDraftTimer.current = window.setTimeout(() => {
-      persistDraft(id, nextDraft).catch(handleRequestError)
+      persistDraft(id, nextDraft).catch(handleComposeRequestError)
     }, 500)
   }
 
@@ -172,7 +247,7 @@ function AppLayout() {
       try {
         await persistDraft(editingDraftId, draft)
       } catch (error) {
-        handleRequestError(error)
+        handleComposeRequestError(error)
         return
       }
     }
@@ -182,6 +257,7 @@ function AppLayout() {
     setEditingDraftId(null)
     setIsEditingExistingDraft(false)
     setDraft(emptyDraft)
+    setComposeRequestError('')
   }
 
   async function discardDraft() {
@@ -190,7 +266,7 @@ function AppLayout() {
       try {
         await deleteMessage(editingDraftId)
       } catch (error) {
-        handleRequestError(error)
+        handleComposeRequestError(error)
         return
       }
       setEmails((current) => current.filter((email) => email.id !== editingDraftId))
@@ -202,11 +278,13 @@ function AppLayout() {
     setIsComposeOpen(false)
     setIsComposeMinimized(false)
     setRequestError('')
+    setComposeRequestError('')
   }
 
   async function sendDraft() {
     window.clearTimeout(saveDraftTimer.current)
     setRequestError('')
+    setComposeRequestError('')
 
     try {
       let message
@@ -233,8 +311,9 @@ function AppLayout() {
       setDraft(emptyDraft)
       setIsComposeOpen(false)
       setIsComposeMinimized(false)
+      setComposeRequestError('')
     } catch (error) {
-      handleRequestError(error)
+      handleComposeRequestError(error)
     }
   }
 
@@ -314,6 +393,8 @@ function AppLayout() {
 
   const outletContext = {
     emails,
+    isRefreshing,
+    isSearchLoading,
     markEmailRead,
     markEmailsRead,
     markEmailsUnread,
@@ -321,6 +402,8 @@ function AppLayout() {
     moveEmailsToFolder,
     openDraftEditor,
     restoreEmails,
+    refreshMessages,
+    searchResults,
     searchQuery,
     toggleEmailImportant,
     toggleEmailStar,
@@ -337,7 +420,12 @@ function AppLayout() {
           }
         }}
         onMenuClick={handleMenuClick}
-        onSearchChange={setSearchQuery}
+        onSearchChange={(value) => {
+          setSearchResults([])
+          setIsSearchLoading(false)
+          setRequestError('')
+          setSearchQuery(value)
+        }}
         searchQuery={searchQuery}
         user={user}
       />
@@ -371,6 +459,7 @@ function AppLayout() {
           onClose={closeCompose}
           onDiscard={discardDraft}
           onMinimize={() => setIsComposeMinimized((current) => !current)}
+          requestError={composeRequestError}
           onSend={sendDraft}
         />
       )}
